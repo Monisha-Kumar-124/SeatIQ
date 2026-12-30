@@ -1,0 +1,25 @@
+# SeatIQ Backend Dependencies
+# Compatible with Python 3.10 - 3.12 on Windows, Linux, and macOS
+#
+# Note on PyTorch (for YOLOv8):
+# For CPU-only installs on Windows/Linux (recommended for local dev without NVIDIA GPU):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+
+Flask>=3.0.0,<4.0.0
+Flask-SQLAlchemy>=3.1.1,<4.0.0
+Flask-JWT-Extended>=4.6.0,<5.0.0
+Flask-Cors>=4.0.0,<6.0.0
+python-dotenv>=1.0.1,<2.0.0
+Werkzeug>=3.0.1,<4.0.0
+
+# Computer Vision & AI Passenger Counting
+opencv-python-headless>=4.9.0
+numpy>=1.26.0
+ultralytics>=8.1.0
+
+# Production PostgreSQL driver (optional for SQLite local dev)
+psycopg2-binary>=2.9.9
+
+# Testing
+pytest>=8.0.0
