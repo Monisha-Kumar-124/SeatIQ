@@ -65,3 +65,8 @@ backend/ai_engine/weights/*.onnx
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Cloud deployment artifacts & local project binding
+.firebaserc
+backend/vendor/
+backend/static_web/

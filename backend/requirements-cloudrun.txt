@@ -1,0 +1,14 @@
+# Lightweight Cloud Run (--no-build) runtime dependencies
+# Excludes torch/ultralytics to stay well within the 250 MiB archive limit.
+# In AI MODE on Cloud Run, PersonDetector cleanly uses OpenCV HOG (opencv-hog).
+# For local/Windows installs with full YOLOv8n detection, use requirements.txt.
+
+Flask>=3.0.0,<4.0.0
+Flask-SQLAlchemy>=3.1.1,<4.0.0
+Flask-JWT-Extended>=4.6.0,<5.0.0
+Flask-Cors>=4.0.0,<6.0.0
+python-dotenv>=1.0.1,<2.0.0
+Werkzeug>=3.0.1,<4.0.0
+gunicorn>=22.0.0
+numpy>=1.26.0
+opencv-python-headless>=4.9.0

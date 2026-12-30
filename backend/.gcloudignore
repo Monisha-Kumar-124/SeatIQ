@@ -1,0 +1,21 @@
+# Cloud Run --no-build --run-upload ignore rules
+# Keep vendor/ and static_web/ unignored!
+
+.git/
+.env*
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite*
+*.pt
+*.onnx
+uploads/
+uploads_test/
+ai_engine/weights/*.pt
+tests/
+.pytest_cache/
+*.map
+*.tsbuildinfo

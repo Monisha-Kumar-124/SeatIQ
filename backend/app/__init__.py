@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from config import CONFIG_MAP
@@ -18,11 +18,15 @@ def create_app(config_name: str | None = None) -> Flask:
 
     db.init_app(app)
     jwt = JWTManager(app)
-    CORS(
-        app,
-        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"] + ["http://localhost:5173", "http://127.0.0.1:5173"]}},
-        supports_credentials=True,
-    )
+    origins = app.config["CORS_ORIGINS"]
+    if "*" in origins:
+        CORS(app, resources={r"/api/*": {"origins": "*"}})
+    else:
+        CORS(
+            app,
+            resources={r"/api/*": {"origins": origins + ["http://localhost:5173", "http://127.0.0.1:5173"]}},
+            supports_credentials=True,
+        )
 
     @jwt.unauthorized_loader
     def missing_token_callback(err):
@@ -89,8 +93,26 @@ def create_app(config_name: str | None = None) -> Flask:
             }
         )
 
+    static_web_dir = (Path(__file__).resolve().parent.parent / "static_web").resolve()
+
+    if static_web_dir.exists():
+        @app.get("/")
+        def serve_spa_index():
+            return send_from_directory(str(static_web_dir), "index.html")
+
+        @app.get("/<path:asset_path>")
+        def serve_spa_asset(asset_path: str):
+            if asset_path.startswith("api/") or asset_path == "api":
+                return jsonify({"error": "Endpoint or resource not found."}), 404
+            candidate = (static_web_dir / asset_path).resolve()
+            if candidate.is_file() and static_web_dir in candidate.parents:
+                return send_from_directory(str(static_web_dir), asset_path)
+            return send_from_directory(str(static_web_dir), "index.html")
+
     @app.errorhandler(404)
     def not_found(_e):
+        if static_web_dir.exists() and request.method == "GET" and not request.path.startswith("/api"):
+            return send_from_directory(str(static_web_dir), "index.html")
         return jsonify({"error": "Endpoint or resource not found."}), 404
 
     @app.errorhandler(413)
