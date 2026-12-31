@@ -2,9 +2,20 @@
 
 **AI-Powered College Bus Crowd Monitoring and Seat Availability Platform**
 
+[![Live Preview](https://img.shields.io/badge/Live%20Preview-Google%20Cloud%20Run-0D9488?style=for-the-badge)](https://seatiq-hjin55ulna-el.a.run.app)
+
 SeatIQ turns existing college bus CCTV cameras into privacy-safe, real-time seat availability indicators so students can see which upcoming bus has empty seats **before** they board.
 
-> **Demo Data Disclaimer:** Out of the box, SeatIQ starts in **DEMO MODE** with realistic simulated campus bus readings so you can explore every workflow without CCTV hardware. Switch to **AI MODE** inside the Admin AI Video Lab (or configure a real camera stream) to run YOLOv8 person detection on real video footage.
+## Live Preview
+
+- **Application URL:** https://seatiq-hjin55ulna-el.a.run.app
+- **API Health Check:** https://seatiq-hjin55ulna-el.a.run.app/api/health
+- **Demo Student Account:** `ananya.sharma@seatiq.edu` / `Student@123`
+- **Demo Admin Account:** `admin@seatiq.edu` / `Admin@SeatIQ2026` *(dev/preview only — change before production use)*
+
+> **Cloud Run Preview Notes:** The hosted preview runs in **DEMO MODE** backed by ephemeral SQLite (`/tmp/seatiq.db`, seeded automatically on cold start) and uses lightweight OpenCV HOG (`opencv-hog`) for **AI MODE**. Running locally with `backend/requirements.txt` enables full **YOLOv8n** (`yolov8n.pt`) person detection.
+
+> **Demo Data Disclaimer:** Out of the box, SeatIQ starts in **DEMO MODE** with realistic simulated campus bus readings so you can explore every workflow without CCTV hardware. Switch to **AI MODE** inside the Admin AI Video Lab (or configure a real camera stream) to run computer vision person detection on real video footage.
 
 ---
 
