@@ -76,6 +76,12 @@ class PersonDetector:
         except Exception:
             ultralytics_installed = False
 
+        hog_available = bool(
+            self.config.enable_hog_fallback
+            and hasattr(cv2, "HOGDescriptor")
+            and hasattr(cv2, "HOGDescriptor_getDefaultPeopleDetector")
+        )
+
         if self._initialized:
             backend = self._backend
             available = backend in ("yolov8n", "opencv-hog")
@@ -86,7 +92,7 @@ class PersonDetector:
             elif ultralytics_installed:
                 backend = "yolov8n (weights auto-download on first run)"
                 available = True
-            elif self.config.enable_hog_fallback:
+            elif hog_available:
                 backend = "opencv-hog"
                 available = True
             else:
@@ -146,19 +152,49 @@ class PersonDetector:
                             }
                         )
         elif self._backend == "opencv-hog" and self._hog is not None:
+            h, w = frame.shape[:2]
+            scale_factor = 1.0
+            proc_frame = frame
+            if w > 960:
+                scale_factor = 960.0 / float(w)
+                proc_frame = cv2.resize(
+                    frame,
+                    (960, max(1, int(round(h * scale_factor)))),
+                    interpolation=cv2.INTER_AREA,
+                )
+
             rects, weights = self._hog.detectMultiScale(
-                frame,
-                winStride=(4, 4),
+                proc_frame,
+                winStride=(8, 8),
                 padding=(8, 8),
                 scale=1.05,
             )
-            for (x, y, w, h), weight in zip(rects, weights):
-                conf = float(min(0.99, max(0.1, weight / 2.5)))
+
+            raw_boxes: List[List[int]] = []
+            raw_scores: List[float] = []
+            inv_scale = 1.0 / scale_factor
+            for (x, y, bw, bh), weight in zip(rects, weights):
+                w_val = float(np.asarray(weight).reshape(-1)[0])
+                conf = float(min(0.99, max(0.1, w_val / 2.5)))
                 if conf >= conf_thr:
+                    sx = int(round(float(x) * inv_scale))
+                    sy = int(round(float(y) * inv_scale))
+                    sw = int(round(float(bw) * inv_scale))
+                    sh = int(round(float(bh) * inv_scale))
+                    raw_boxes.append([sx, sy, sw, sh])
+                    raw_scores.append(conf)
+
+            if raw_boxes:
+                indices = cv2.dnn.NMSBoxes(raw_boxes, raw_scores, conf_thr, 0.4)
+                flat_indices = (
+                    np.asarray(indices).reshape(-1).tolist() if len(indices) > 0 else []
+                )
+                for idx in flat_indices:
+                    bx, by, bw, bh = raw_boxes[int(idx)]
                     detections.append(
                         {
-                            "bbox": [float(x), float(y), float(x + w), float(y + h)],
-                            "confidence": round(conf, 3),
+                            "bbox": [float(bx), float(by), float(bx + bw), float(by + bh)],
+                            "confidence": round(raw_scores[int(idx)], 3),
                             "label": "person",
                         }
                     )

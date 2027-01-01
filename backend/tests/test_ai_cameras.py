@@ -68,3 +68,35 @@ def test_ai_sample_video_api_flow(client, admin_headers):
     job = proc.get_json()["job"]
     assert job["status"] == "COMPLETED"
     assert job["preview_frame_url"]
+
+
+def test_hog_fallback_detector(tmp_path, monkeypatch):
+    import builtins
+    import cv2
+    from ai_engine.detector import PersonDetector
+
+    real_import = builtins.__import__
+
+    def block_ultralytics(name, *args, **kwargs):
+        if name == "ultralytics" or name.startswith("ultralytics."):
+            raise ImportError("Simulated missing ultralytics for HOG fallback test")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", block_ultralytics)
+
+    mp4 = str(tmp_path / "hog_sample.mp4")
+    generate_sample_bus_video(mp4, width=800, height=450, fps=8, duration_seconds=1)
+    cap = cv2.VideoCapture(mp4)
+    ok, frame = cap.read()
+    cap.release()
+    assert ok
+
+    detector = PersonDetector()
+    status = detector.get_status()
+    assert status["available"] is True
+    assert status["backend"] == "opencv-hog"
+
+    result = detector.detect_people(frame)
+    assert result["backend"] == "opencv-hog"
+    assert isinstance(result["detections"], list)
+    assert result["count"] == len(result["detections"])
